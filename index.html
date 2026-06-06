@@ -7,405 +7,305 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --bg: #0a0a0a;
-    --surface: #141414;
-    --card: #1c1c1c;
-    --accent: #c8f135;
-    --accent2: #7fff6b;
-    --text: #f0f0f0;
-    --muted: #888;
-    --border: #2a2a2a;
-    --danger: #ff4757;
-  }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-  #app { display: flex; flex-direction: column; min-height: 100vh; }
-
-  /* HEADER */
-  .header {
-    padding: 16px 20px 12px;
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-  }
-  .logo {
-    font-size: 22px; font-weight: 800; letter-spacing: -1px;
-    color: var(--accent);
-  }
-  .logo span { color: var(--text); }
-  .status-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--muted); transition: background 0.3s;
-  }
-  .status-dot.active { background: var(--accent); animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
-
-  /* MAP */
-  #map {
-    height: 260px; width: 100%;
-    border-bottom: 1px solid var(--border);
-    background: #111;
-  }
-  .leaflet-container { background: #111 !important; }
-
-  /* STATS GRID */
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
-  .stat-card {
-    background: var(--surface); padding: 16px 20px;
-    display: flex; flex-direction: column; gap: 4px;
-  }
-  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
-  .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
-  .stat-unit { font-size: 13px; color: var(--muted); font-weight: 400; }
-  .stat-value.accent { color: var(--accent); }
-
-  /* CONTROLS */
-  .controls { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .btn-main {
-    width: 100%; padding: 18px;
-    border: none; border-radius: 14px;
-    font-size: 17px; font-weight: 700; letter-spacing: 0.5px;
-    cursor: pointer; transition: all 0.15s;
-    text-transform: uppercase;
-  }
-  .btn-main:active { transform: scale(0.97); }
-  .btn-start { background: var(--accent); color: #0a0a0a; }
-  .btn-stop { background: var(--danger); color: #fff; }
-  .btn-reset {
-    background: transparent; color: var(--muted);
-    border: 1px solid var(--border);
-    padding: 12px; font-size: 14px; font-weight: 500;
-  }
-
-  /* RESULTS SCREEN */
-  #results { display: none; flex-direction: column; min-height: 100vh; }
-  .results-header {
-    background: var(--accent); color: #0a0a0a;
-    padding: 28px 20px 20px;
-  }
-  .results-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
-  .results-dist { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
-  .results-dist span { font-size: 22px; font-weight: 500; }
-  .results-date { font-size: 13px; opacity: 0.65; margin-top: 8px; }
-
-  .results-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border); }
-  .res-stat { background: var(--surface); padding: 16px 12px; text-align: center; }
-  .res-stat .val { font-size: 22px; font-weight: 700; }
-  .res-stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-top: 3px; }
-
-  #result-map { height: 260px; width: 100%; }
-
-  .results-actions { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-  .btn-share {
-    background: var(--accent); color: #0a0a0a;
-    border: none; border-radius: 14px;
-    padding: 18px; font-size: 17px; font-weight: 700;
-    cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
-  }
-  .btn-new {
-    background: transparent; color: var(--text);
-    border: 1px solid var(--border); border-radius: 14px;
-    padding: 14px; font-size: 15px; font-weight: 500;
-    cursor: pointer;
-  }
-
-  /* GPS error */
-  .gps-error {
-    background: #2a1010; color: #ff8080;
-    padding: 12px 20px; font-size: 13px;
-    border-bottom: 1px solid #3a1515;
-    display: none;
-  }
-
-  /* ELEVATION */
-  .pace-bar-wrap { padding: 16px 20px; border-top: 1px solid var(--border); }
-  .pace-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
-  .mini-chart { height: 50px; width: 100%; position: relative; }
-  canvas#paceChart { width: 100%; height: 50px; }
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0a0a0a; --surface:#141414; --card:#1c1c1c;
+  --accent:#c8f135; --text:#f0f0f0; --muted:#888;
+  --border:#2a2a2a; --danger:#ff4757; --gold:#FFD700;
+}
+body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,sans-serif; min-height:100vh; }
+#app, #results, #history, #ranking { display:none; flex-direction:column; min-height:100vh; }
+#app { display:flex; }
+.header { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.logo { font-size:20px; font-weight:800; letter-spacing:-1px; color:var(--accent); }
+.logo span { color:var(--text); }
+.nav-btns { display:flex; gap:8px; }
+.nav-btn { background:transparent; border:1px solid var(--border); color:var(--muted); padding:6px 12px; border-radius:8px; font-size:12px; cursor:pointer; }
+.status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+.status-dot.active { background:var(--accent); animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+#map { height:240px; width:100%; border-bottom:1px solid var(--border); background:#111; }
+.leaflet-container { background:#111!important; }
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); }
+.stat-card { background:var(--surface); padding:14px 18px; }
+.stat-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px; }
+.stat-value { font-size:26px; font-weight:700; letter-spacing:-1px; line-height:1; }
+.stat-value.accent { color:var(--accent); }
+.stat-unit { font-size:12px; color:var(--muted); font-weight:400; }
+.rank-badge { padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.rank-info { display:flex; align-items:center; gap:10px; }
+.rank-icon { font-size:22px; }
+.rank-name { font-size:14px; font-weight:600; }
+.rank-sub { font-size:11px; color:var(--muted); }
+.rank-km { font-size:13px; color:var(--accent); font-weight:600; }
+.controls { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.btn-main { width:100%; padding:17px; border:none; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; transition:all 0.15s; text-transform:uppercase; letter-spacing:0.5px; }
+.btn-main:active { transform:scale(0.97); }
+.btn-start { background:var(--accent); color:#0a0a0a; }
+.btn-stop { background:var(--danger); color:#fff; }
+.btn-secondary { background:transparent; color:var(--muted); border:1px solid var(--border); padding:11px; font-size:13px; font-weight:500; border-radius:12px; cursor:pointer; }
+.warning-bar { background:#1a1200; color:#ffcc00; padding:10px 20px; font-size:12px; border-bottom:1px solid #332200; display:none; }
+.gps-error { background:#2a1010; color:#ff8080; padding:10px 20px; font-size:12px; border-bottom:1px solid #3a1515; display:none; }
+#results { display:none; }
+.res-header { background:var(--accent); color:#0a0a0a; padding:24px 20px 18px; }
+.res-title { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:1px; opacity:0.7; }
+.res-dist { font-size:48px; font-weight:800; letter-spacing:-2px; line-height:1; }
+.res-dist span { font-size:20px; font-weight:500; }
+.res-date { font-size:12px; opacity:0.65; margin-top:6px; }
+.res-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:var(--border); }
+.res-stat { background:var(--surface); padding:14px 10px; text-align:center; }
+.res-stat .val { font-size:20px; font-weight:700; }
+.res-stat .lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:3px; }
+#result-map { height:240px; width:100%; }
+.res-actions { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.btn-share { background:var(--accent); color:#0a0a0a; border:none; border-radius:14px; padding:17px; font-size:16px; font-weight:700; cursor:pointer; text-transform:uppercase; }
+.btn-new { background:transparent; color:var(--text); border:1px solid var(--border); border-radius:14px; padding:13px; font-size:14px; cursor:pointer; }
+.promo-card { margin:16px 20px; background:#1a1a00; border:1px solid #444400; border-radius:14px; padding:16px; }
+.promo-title { font-size:12px; color:#ffcc00; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.promo-code { font-size:22px; font-weight:800; letter-spacing:3px; color:#FFD700; margin-bottom:4px; }
+.promo-desc { font-size:12px; color:var(--muted); }
+#history { display:none; }
+.section-header { padding:16px 20px; border-bottom:1px solid var(--border); font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+.run-item { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.run-item-left .run-date { font-size:12px; color:var(--muted); }
+.run-item-left .run-dist { font-size:18px; font-weight:700; color:var(--accent); }
+.run-item-right { text-align:right; font-size:12px; color:var(--muted); line-height:1.7; }
+.empty-state { padding:40px 20px; text-align:center; color:var(--muted); font-size:14px; }
+#ranking { display:none; }
+.rank-item { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:14px; }
+.rank-pos { font-size:18px; font-weight:800; width:30px; color:var(--muted); }
+.rank-pos.gold { color:#FFD700; }
+.rank-pos.silver { color:#C0C0C0; }
+.rank-pos.bronze { color:#CD7F32; }
+.rank-user { flex:1; }
+.rank-user-name { font-size:14px; font-weight:600; }
+.rank-user-badge { font-size:11px; color:var(--muted); }
+.rank-user-km { font-size:15px; font-weight:700; color:var(--accent); }
+.anticheat-alert { background:#2a0a0a; color:#ff6060; padding:12px 20px; font-size:12px; border-bottom:1px solid #4a1515; display:none; }
 </style>
 </head>
 <body>
 <div id="app">
   <div class="header">
     <div class="logo">RUN<span>·</span>TRACKER</div>
-    <div class="status-dot" id="statusDot"></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="nav-btns">
+        <button class="nav-btn" onclick="showHistory()">История</button>
+        <button class="nav-btn" onclick="showRanking()">Рейтинг</button>
+      </div>
+      <div class="status-dot" id="statusDot"></div>
+    </div>
   </div>
-  <div class="gps-error" id="gpsError">⚠ Нет доступа к GPS. Разреши геолокацию в браузере.</div>
+  <div class="gps-error" id="gpsError">⚠ Нет доступа к GPS. Разреши геолокацию.</div>
+  <div class="anticheat-alert" id="anticheatAlert"></div>
+  <div class="warning-bar" id="warningBar"></div>
+  <div class="rank-badge" id="rankBadge">
+    <div class="rank-info">
+      <div class="rank-icon" id="rankIcon">🥚</div>
+      <div>
+        <div class="rank-name" id="rankName">Новичок</div>
+        <div class="rank-sub" id="rankSub">Начни первую пробежку</div>
+      </div>
+    </div>
+    <div class="rank-km" id="rankKm">0 км</div>
+  </div>
   <div id="map"></div>
   <div class="stats">
-    <div class="stat-card">
-      <div class="stat-label">Дистанция</div>
-      <div class="stat-value accent" id="dist">0.00 <span class="stat-unit">км</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Время</div>
-      <div class="stat-value" id="timer">00:00</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Темп</div>
-      <div class="stat-value" id="pace">--:-- <span class="stat-unit">мин/км</span></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Скорость</div>
-      <div class="stat-value" id="speed">0.0 <span class="stat-unit">км/ч</span></div>
-    </div>
-  </div>
-  <div class="pace-bar-wrap">
-    <div class="pace-label">График темпа</div>
-    <div class="mini-chart"><canvas id="paceChart"></canvas></div>
+    <div class="stat-card"><div class="stat-label">Дистанция</div><div class="stat-value accent" id="dist">0.00 <span class="stat-unit">км</span></div></div>
+    <div class="stat-card"><div class="stat-label">Время</div><div class="stat-value" id="timer">00:00</div></div>
+    <div class="stat-card"><div class="stat-label">Темп</div><div class="stat-value" id="pace">--:-- <span class="stat-unit">мин/км</span></div></div>
+    <div class="stat-card"><div class="stat-label">Скорость</div><div class="stat-value" id="speed">0.0 <span class="stat-unit">км/ч</span></div></div>
   </div>
   <div class="controls">
     <button class="btn-main btn-start" id="mainBtn" onclick="toggleRun()">▶ СТАРТ</button>
-    <button class="btn-reset" id="resetBtn" onclick="resetRun()" style="display:none">Сбросить</button>
+    <button class="btn-secondary" id="resetBtn" onclick="resetRun()" style="display:none">Сбросить</button>
   </div>
 </div>
-
 <div id="results">
-  <div class="results-header">
-    <div class="results-title">Пробежка завершена</div>
-    <div class="results-dist" id="rDist">0.00 <span>км</span></div>
-    <div class="results-date" id="rDate"></div>
+  <div class="res-header">
+    <div class="res-title">Пробежка завершена</div>
+    <div class="res-dist" id="rDist">0.00 <span>км</span></div>
+    <div class="res-date" id="rDate"></div>
   </div>
-  <div class="results-grid">
+  <div id="promoZone"></div>
+  <div class="res-grid">
     <div class="res-stat"><div class="val" id="rTime">00:00</div><div class="lbl">Время</div></div>
     <div class="res-stat"><div class="val" id="rPace">--:--</div><div class="lbl">Темп</div></div>
     <div class="res-stat"><div class="val" id="rSpeed">0.0</div><div class="lbl">км/ч</div></div>
     <div class="res-stat"><div class="val" id="rCal">0</div><div class="lbl">Ккал</div></div>
     <div class="res-stat"><div class="val" id="rSteps">0</div><div class="lbl">Шагов</div></div>
-    <div class="res-stat"><div class="val" id="rMaxSpd">0.0</div><div class="lbl">Макс. км/ч</div></div>
+    <div class="res-stat"><div class="val" id="rMaxSpd">0.0</div><div class="lbl">Макс км/ч</div></div>
   </div>
   <div id="result-map"></div>
-  <div class="results-actions">
+  <div class="res-actions">
     <button class="btn-share" onclick="shareResult()">📤 Поделиться в Telegram</button>
     <button class="btn-new" onclick="newRun()">Новая пробежка</button>
+    <button class="btn-new" onclick="showHistory()">📋 История</button>
+    <button class="btn-new" onclick="showRanking()">🏆 Рейтинг</button>
   </div>
 </div>
-
+<div id="history">
+  <div class="section-header">
+    <span>История пробежек</span>
+    <button class="nav-btn" onclick="backToMain()">← Назад</button>
+  </div>
+  <div id="historyList"></div>
+</div>
+<div id="ranking">
+  <div class="section-header">
+    <span>🏆 Рейтинг</span>
+    <button class="nav-btn" onclick="backToMain()">← Назад</button>
+  </div>
+  <div id="rankingList"></div>
+</div>
 <script>
-let map, polyline, marker, resultMap, resultPolyline;
+let map, polyline, marker, resultMap;
 let running = false;
 let startTime, elapsed = 0, timerInterval, watchId;
-let coords = [];
-let totalDist = 0;
-let maxSpeed = 0;
-let paceData = [];
-let lastPaceTime = null;
-let lastPaceDist = 0;
-
-// Init main map
-map = L.map('map', { zoomControl: false, attributionControl: false });
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-  maxZoom: 19
-}).addTo(map);
-map.setView([55.75, 37.61], 14);
-
-polyline = L.polyline([], { color: '#c8f135', weight: 4, opacity: 0.9 }).addTo(map);
-
-function toggleRun() {
-  if (!running) startRun(); else stopRun();
-}
-
-function startRun() {
-  running = true;
-  startTime = Date.now() - elapsed;
-  coords = []; totalDist = 0; maxSpeed = 0; paceData = [];
-  lastPaceTime = null; lastPaceDist = 0;
-  polyline.setLatLngs([]);
-
-  document.getElementById('mainBtn').textContent = '⏹ СТОП';
-  document.getElementById('mainBtn').className = 'btn-main btn-stop';
-  document.getElementById('resetBtn').style.display = 'none';
-  document.getElementById('statusDot').classList.add('active');
-
-  timerInterval = setInterval(updateTimer, 1000);
-
-  if (!navigator.geolocation) {
-    document.getElementById('gpsError').style.display = 'block';
-    return;
+let coords = [], totalDist = 0, maxSpeed = 0;
+let pausedTime = 0, lastMoveTime = Date.now();
+let anticheatWarnings = 0, runValid = true, lastPos = null;
+const RANKS = [
+  { min:0,    icon:'🥚', name:'Новичок',   sub:'Начни бегать!' },
+  { min:10,   icon:'🐣', name:'Птенец',    sub:'Первые шаги' },
+  { min:25,   icon:'🏃', name:'Бегун',     sub:'Набираешь темп' },
+  { min:50,   icon:'⚡', name:'Спринтер',  sub:'Скорость растёт' },
+  { min:100,  icon:'🔥', name:'Атлет',     sub:'Серьёзный уровень' },
+  { min:200,  icon:'💪', name:'Марафонец', sub:'Настоящий марафонец' },
+  { min:500,  icon:'🦅', name:'Чемпион',   sub:'Элита' },
+  { min:1000, icon:'👑', name:'Легенда',   sub:'Лучший из лучших' },
+];
+function getRank(km) { let r=RANKS[0]; for(const rank of RANKS){if(km>=rank.min)r=rank;} return r; }
+function getTgId() { try{ return String(window.Telegram.WebApp.initDataUnsafe.user.id); }catch(e){ return 'local_user'; } }
+function getTgName() { try{ const u=window.Telegram.WebApp.initDataUnsafe.user; return u.first_name+(u.last_name?' '+u.last_name:''); }catch(e){ return 'Пользователь'; } }
+function loadData() { try{ return JSON.parse(localStorage.getItem('rt_'+getTgId())||'null')||{totalKm:0,runs:[],promos:[]}; }catch(e){ return {totalKm:0,runs:[],promos:[]}; } }
+function saveData(d) { localStorage.setItem('rt_'+getTgId(), JSON.stringify(d)); }
+function loadLeaderboard() { try{ return JSON.parse(localStorage.getItem('rt_leaderboard')||'{}'); }catch(e){ return {}; } }
+function saveLeaderboard(lb) { localStorage.setItem('rt_leaderboard', JSON.stringify(lb)); }
+function updateLeaderboard(km) { const lb=loadLeaderboard(),id=getTgId(),name=getTgName(); if(!lb[id]||lb[id].km<km){lb[id]={name,km};} saveLeaderboard(lb); }
+function genPromo(type) { const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=type==='shoes'?'SIGMA-':'GIFT-'; for(let i=0;i<8;i++)code+=c[Math.floor(Math.random()*c.length)]; return code; }
+function checkPromos(totalKm, newKm) {
+  const promos=[], prev25=Math.floor((totalKm-newKm)/25), curr25=Math.floor(totalKm/25);
+  for(let i=prev25+1;i<=curr25;i++){
+    if(i%15===0||i%5===0) promos.push({type:'shoes',code:genPromo('shoes'),desc:`🎉 ${i}-е достижение 25 км! Промокод на кроссовки SIGMA`});
+    else promos.push({type:'gift',code:genPromo('gift'),desc:`🎁 ${i*25} км! Промокод на сувенир`});
   }
-  watchId = navigator.geolocation.watchPosition(onPosition, onGpsError, {
-    enableHighAccuracy: true, maximumAge: 2000, timeout: 10000
-  });
+  return promos;
 }
-
-function onPosition(pos) {
-  const { latitude, longitude, speed, accuracy } = pos.coords;
-  if (accuracy > 40) return;
-
-  const pt = [latitude, longitude];
-  if (coords.length > 0) {
-    const d = haversine(coords[coords.length-1], pt);
-    if (d < 0.002) return; // ignore < 2m
-    totalDist += d;
-  }
-  coords.push(pt);
-  polyline.setLatLngs(coords);
-  map.setView(pt, 16);
-
-  if (!marker) {
-    marker = L.circleMarker(pt, {
-      radius: 8, color: '#c8f135', fillColor: '#c8f135', fillOpacity: 1, weight: 2
-    }).addTo(map);
-  } else {
-    marker.setLatLng(pt);
-  }
-
-  const spd = speed ? speed * 3.6 : 0;
-  if (spd > maxSpeed) maxSpeed = spd;
-
-  document.getElementById('dist').innerHTML = totalDist.toFixed(2) + ' <span class="stat-unit">км</span>';
-  document.getElementById('speed').innerHTML = spd.toFixed(1) + ' <span class="stat-unit">км/ч</span>';
-
-  // pace per km
-  const elSec = (Date.now() - startTime) / 1000;
-  if (totalDist > 0) {
-    const paceSecPerKm = elSec / totalDist;
-    const pm = Math.floor(paceSecPerKm / 60);
-    const ps = Math.floor(paceSecPerKm % 60);
-    document.getElementById('pace').innerHTML = `${pm}:${String(ps).padStart(2,'0')} <span class="stat-unit">мин/км</span>`;
-
-    if (!lastPaceTime || totalDist - lastPaceDist >= 0.1) {
-      paceData.push(paceSecPerKm);
-      lastPaceTime = Date.now();
-      lastPaceDist = totalDist;
-      drawPaceChart();
-    }
-  }
+map = L.map('map',{zoomControl:false,attributionControl:false});
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+map.setView([55.75,37.61],14);
+polyline = L.polyline([],{color:'#c8f135',weight:4}).addTo(map);
+function updateRankUI(){const data=loadData(),rank=getRank(data.totalKm);document.getElementById('rankIcon').textContent=rank.icon;document.getElementById('rankName').textContent=rank.name;document.getElementById('rankSub').textContent=rank.sub;document.getElementById('rankKm').textContent=data.totalKm.toFixed(1)+' км всего';}
+updateRankUI();
+const MAX_SPD=25,MIN_ACC=40,MIN_DIST=1.0,MIN_TIME=300,PAUSE_MS=120000;
+function anticheatCheck(pt,spd,acc){
+  if(acc>MIN_ACC)return false;
+  if(spd>MAX_SPD/3.6){showAC(`⚠ Скорость ${(spd*3.6).toFixed(0)} км/ч — слишком быстро!`);anticheatWarnings++;if(anticheatWarnings>=3){runValid=false;showAC('🚫 Пробежка аннулирована.');}return false;}
+  if(lastPos){const dt=(Date.now()-lastPos.time)/1000,d=haversine(lastPos.coords,pt),is=(d/dt)*3600;if(dt>0&&is>40){showAC('⚠ GPS прыжок. Точка отфильтрована.');return false;}}
+  return true;
 }
-
-function onGpsError() {
-  document.getElementById('gpsError').style.display = 'block';
+function showAC(msg){const el=document.getElementById('anticheatAlert');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',4000);}
+function toggleRun(){if(!running)startRun();else stopRun();}
+function startRun(){
+  if(!navigator.geolocation){document.getElementById('gpsError').style.display='block';return;}
+  running=true;runValid=true;anticheatWarnings=0;startTime=Date.now();elapsed=0;pausedTime=0;
+  coords=[];totalDist=0;maxSpeed=0;lastPos=null;polyline.setLatLngs([]);
+  document.getElementById('mainBtn').textContent='⏹ СТОП';document.getElementById('mainBtn').className='btn-main btn-stop';
+  document.getElementById('resetBtn').style.display='none';document.getElementById('statusDot').classList.add('active');
+  timerInterval=setInterval(updateTimer,1000);
+  watchId=navigator.geolocation.watchPosition(onPosition,()=>document.getElementById('gpsError').style.display='block',{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
 }
-
-function stopRun() {
-  running = false;
-  clearInterval(timerInterval);
-  if (watchId) navigator.geolocation.clearWatch(watchId);
+function onPosition(pos){
+  if(!running)return;
+  const{latitude:lat,longitude:lng,speed,accuracy}=pos.coords,pt=[lat,lng],spd=speed||0;
+  lastMoveTime=Date.now();
+  if(!anticheatCheck(pt,spd,accuracy)){lastPos={coords:pt,time:Date.now()};return;}
+  if(coords.length>0){const d=haversine(coords[coords.length-1],pt);if(d<0.003)return;totalDist+=d;}
+  coords.push(pt);lastPos={coords:pt,time:Date.now()};polyline.setLatLngs(coords);map.setView(pt,16);
+  if(!marker){marker=L.circleMarker(pt,{radius:8,color:'#c8f135',fillColor:'#c8f135',fillOpacity:1,weight:2}).addTo(map);}else{marker.setLatLng(pt);}
+  const spdKmh=spd*3.6;if(spdKmh>maxSpeed)maxSpeed=spdKmh;
+  document.getElementById('dist').innerHTML=totalDist.toFixed(2)+' <span class="stat-unit">км</span>';
+  document.getElementById('speed').innerHTML=spdKmh.toFixed(1)+' <span class="stat-unit">км/ч</span>';
+  const elSec=(Date.now()-startTime-pausedTime)/1000;
+  if(totalDist>0){const psc=elSec/totalDist,pm=Math.floor(psc/60),ps=Math.floor(psc%60);document.getElementById('pace').innerHTML=`${pm}:${String(ps).padStart(2,'0')} <span class="stat-unit">мин/км</span>`;}
+}
+function stopRun(){
+  running=false;clearInterval(timerInterval);if(watchId)navigator.geolocation.clearWatch(watchId);
   document.getElementById('statusDot').classList.remove('active');
-  document.getElementById('mainBtn').textContent = '▶ СТАРТ';
-  document.getElementById('mainBtn').className = 'btn-main btn-start';
-  document.getElementById('resetBtn').style.display = 'block';
-  showResults();
+  document.getElementById('mainBtn').textContent='▶ СТАРТ';document.getElementById('mainBtn').className='btn-main btn-start';
+  document.getElementById('resetBtn').style.display='block';
+  const elSec=elapsed/1000;
+  if(!runValid){alert('Пробежка аннулирована из-за нарушений.');return;}
+  if(totalDist<MIN_DIST){alert(`Минимум ${MIN_DIST} км для зачёта.`);return;}
+  if(elSec<MIN_TIME){alert('Минимум 5 минут для зачёта.');return;}
+  const data=loadData();
+  data.runs.unshift({date:new Date().toISOString(),dist:totalDist,time:elSec,pace:totalDist>0?elSec/totalDist:0,speed:totalDist>0?totalDist/(elSec/3600):0,cal:Math.round(totalDist*70),steps:Math.round(totalDist*1300),maxSpeed});
+  data.totalKm+=totalDist;
+  const earned=checkPromos(data.totalKm,totalDist);
+  earned.forEach(p=>data.promos.push({...p,date:new Date().toISOString()}));
+  saveData(data);updateLeaderboard(data.totalKm);updateRankUI();
+  showResults(data,earned,elSec);
 }
-
-function showResults() {
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('results').style.display = 'flex';
-
-  const elSec = elapsed / 1000;
-  const m = Math.floor(elSec/60), s = Math.floor(elSec%60);
-  const timeStr = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-
-  let paceStr = '--:--';
-  if (totalDist > 0) {
-    const psc = elSec / totalDist;
-    paceStr = `${Math.floor(psc/60)}:${String(Math.floor(psc%60)).padStart(2,'0')}`;
-  }
-  const avgSpd = totalDist > 0 ? (totalDist / (elSec/3600)) : 0;
-  const cal = Math.round(totalDist * 70);
-  const steps = Math.round(totalDist * 1300);
-
-  document.getElementById('rDist').innerHTML = totalDist.toFixed(2) + ' <span>км</span>';
-  document.getElementById('rDate').textContent = new Date().toLocaleString('ru-RU', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
-  document.getElementById('rTime').textContent = timeStr;
-  document.getElementById('rPace').textContent = paceStr;
-  document.getElementById('rSpeed').textContent = avgSpd.toFixed(1);
-  document.getElementById('rCal').textContent = cal;
-  document.getElementById('rSteps').textContent = steps.toLocaleString('ru');
-  document.getElementById('rMaxSpd').textContent = maxSpeed.toFixed(1);
-
-  setTimeout(() => {
-    resultMap = L.map('result-map', { zoomControl: false, attributionControl: false });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(resultMap);
-    if (coords.length > 1) {
-      resultPolyline = L.polyline(coords, { color: '#c8f135', weight: 5 }).addTo(resultMap);
-      resultMap.fitBounds(resultPolyline.getBounds(), { padding: [30,30] });
-      L.circleMarker(coords[0], { radius:7, color:'#7fff6b', fillColor:'#7fff6b', fillOpacity:1 }).addTo(resultMap);
-      L.circleMarker(coords[coords.length-1], { radius:7, color:'#ff4757', fillColor:'#ff4757', fillOpacity:1 }).addTo(resultMap);
-    } else {
-      resultMap.setView([55.75, 37.61], 13);
-    }
-  }, 200);
+function showResults(data,earned,elSec){
+  const m=Math.floor(elSec/60),s=Math.floor(elSec%60),timeStr=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const avgSpd=totalDist>0?totalDist/(elSec/3600):0;
+  let paceStr='--:--';if(totalDist>0){const psc=elSec/totalDist;paceStr=`${Math.floor(psc/60)}:${String(Math.floor(psc%60)).padStart(2,'0')}`;}
+  document.getElementById('rDist').innerHTML=totalDist.toFixed(2)+' <span>км</span>';
+  document.getElementById('rDate').textContent=new Date().toLocaleString('ru-RU',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('rTime').textContent=timeStr;document.getElementById('rPace').textContent=paceStr;
+  document.getElementById('rSpeed').textContent=avgSpd.toFixed(1);document.getElementById('rCal').textContent=Math.round(totalDist*70);
+  document.getElementById('rSteps').textContent=Math.round(totalDist*1300).toLocaleString('ru');document.getElementById('rMaxSpd').textContent=maxSpeed.toFixed(1);
+  const pz=document.getElementById('promoZone');pz.innerHTML='';
+  earned.forEach(p=>{pz.innerHTML+=`<div class="promo-card"><div class="promo-title">${p.type==='shoes'?'👟 Кроссовки SIGMA':'🎁 Подарок'}</div><div class="promo-code">${p.code}</div><div class="promo-desc">${p.desc}</div></div>`;});
+  document.getElementById('app').style.display='none';document.getElementById('results').style.display='flex';
+  setTimeout(()=>{
+    resultMap=L.map('result-map',{zoomControl:false,attributionControl:false});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(resultMap);
+    if(coords.length>1){const rp=L.polyline(coords,{color:'#c8f135',weight:5}).addTo(resultMap);resultMap.fitBounds(rp.getBounds(),{padding:[30,30]});L.circleMarker(coords[0],{radius:7,color:'#7fff6b',fillColor:'#7fff6b',fillOpacity:1}).addTo(resultMap);L.circleMarker(coords[coords.length-1],{radius:7,color:'#ff4757',fillColor:'#ff4757',fillOpacity:1}).addTo(resultMap);}else{resultMap.setView([55.75,37.61],13);}
+  },200);
 }
-
-function shareResult() {
-  const elSec = elapsed / 1000;
-  const m = Math.floor(elSec/60), s = Math.floor(elSec%60);
-  const msg = `🏃 Пробежка завершена!\n📏 ${totalDist.toFixed(2)} км\n⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}\n🔥 ${Math.round(totalDist*70)} ккал`;
-  if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.sendData(JSON.stringify({
-      dist: totalDist.toFixed(2), time: `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,
-      cal: Math.round(totalDist*70), msg
-    }));
-  } else {
-    alert(msg);
-  }
+function shareResult(){
+  const elSec=elapsed/1000,m=Math.floor(elSec/60),s=Math.floor(elSec%60),data=loadData(),rank=getRank(data.totalKm);
+  const msg=`🏃 Пробежка!\n📏 ${totalDist.toFixed(2)} км\n⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}\n🔥 ${Math.round(totalDist*70)} ккал\n${rank.icon} ${rank.name} · ${data.totalKm.toFixed(1)} км всего`;
+  if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.sendData(JSON.stringify({dist:totalDist.toFixed(2),time:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,cal:Math.round(totalDist*70),rank:rank.name,totalKm:data.totalKm.toFixed(1),msg}));}else{alert(msg);}
 }
-
-function newRun() {
-  elapsed = 0;
-  totalDist = 0;
-  coords = [];
-  document.getElementById('dist').innerHTML = '0.00 <span class="stat-unit">км</span>';
-  document.getElementById('timer').textContent = '00:00';
-  document.getElementById('pace').innerHTML = '--:-- <span class="stat-unit">мин/км</span>';
-  document.getElementById('speed').innerHTML = '0.0 <span class="stat-unit">км/ч</span>';
-  document.getElementById('results').style.display = 'none';
-  document.getElementById('app').style.display = 'flex';
-  polyline.setLatLngs([]);
-  if (marker) { map.removeLayer(marker); marker = null; }
+function newRun(){
+  elapsed=0;totalDist=0;coords=[];
+  document.getElementById('dist').innerHTML='0.00 <span class="stat-unit">км</span>';
+  document.getElementById('timer').textContent='00:00';
+  document.getElementById('pace').innerHTML='--:-- <span class="stat-unit">мин/км</span>';
+  document.getElementById('speed').innerHTML='0.0 <span class="stat-unit">км/ч</span>';
+  ['results','history','ranking'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('app').style.display='flex';
+  polyline.setLatLngs([]);if(marker){map.removeLayer(marker);marker=null;}updateRankUI();
 }
-
-function resetRun() {
-  newRun();
-  document.getElementById('resetBtn').style.display = 'none';
+function resetRun(){newRun();document.getElementById('resetBtn').style.display='none';}
+function updateTimer(){
+  elapsed=Date.now()-startTime-pausedTime;
+  const t=Math.floor(elapsed/1000),m=Math.floor(t/60),s=t%60;
+  document.getElementById('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if(running&&Date.now()-lastMoveTime>PAUSE_MS){document.getElementById('warningBar').textContent='⏸ Пауза — нет движения более 2 минут';document.getElementById('warningBar').style.display='block';pausedTime+=1000;}
+  else{document.getElementById('warningBar').style.display='none';}
 }
-
-function updateTimer() {
-  elapsed = Date.now() - startTime;
-  const t = Math.floor(elapsed/1000);
-  const m = Math.floor(t/60), s = t%60;
-  document.getElementById('timer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+function showHistory(){
+  const data=loadData();
+  ['app','results','ranking'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('history').style.display='flex';
+  const list=document.getElementById('historyList');
+  if(!data.runs.length){list.innerHTML='<div class="empty-state">Пробежек пока нет.<br>Выходи на первую!</div>';return;}
+  list.innerHTML=data.runs.map(r=>{const d=new Date(r.date),ds=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}),m=Math.floor(r.time/60),s=Math.floor(r.time%60),pm=Math.floor(r.pace/60),ps=Math.floor(r.pace%60);return`<div class="run-item"><div class="run-item-left"><div class="run-date">${ds}</div><div class="run-dist">${r.dist.toFixed(2)} км</div></div><div class="run-item-right">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}<br>темп ${pm}:${String(ps).padStart(2,'0')}<br>${r.cal} ккал</div></div>`;}).join('');
 }
-
-function haversine(a, b) {
-  const R = 6371;
-  const dLat = (b[0]-a[0]) * Math.PI/180;
-  const dLon = (b[1]-a[1]) * Math.PI/180;
-  const x = Math.sin(dLat/2)**2 + Math.cos(a[0]*Math.PI/180) * Math.cos(b[0]*Math.PI/180) * Math.sin(dLon/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+function showRanking(){
+  ['app','results','history'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('ranking').style.display='flex';
+  const lb=loadLeaderboard(),sorted=Object.entries(lb).sort((a,b)=>b[1].km-a[1].km),myId=getTgId(),list=document.getElementById('rankingList');
+  if(!sorted.length){list.innerHTML='<div class="empty-state">Рейтинг пока пустой.<br>Стань первым!</div>';return;}
+  list.innerHTML=sorted.map(([id,u],i)=>{const rank=getRank(u.km),isMe=id===myId;return`<div class="rank-item" style="${isMe?'background:#1a1a0a;':''}"><div class="rank-pos ${['gold','silver','bronze'][i]||''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div><div class="rank-user"><div class="rank-user-name">${u.name}${isMe?' (ты)':''}</div><div class="rank-user-badge">${rank.icon} ${rank.name}</div></div><div class="rank-user-km">${u.km.toFixed(1)} км</div></div>`;}).join('');
 }
-
-function drawPaceChart() {
-  const canvas = document.getElementById('paceChart');
-  const ctx = canvas.getContext('2d');
-  canvas.width = canvas.offsetWidth || 300;
-  canvas.height = 50;
-  ctx.clearRect(0,0,canvas.width,50);
-  if (paceData.length < 2) return;
-  const min = Math.min(...paceData), max = Math.max(...paceData);
-  const range = max - min || 1;
-  ctx.strokeStyle = '#c8f135';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  paceData.forEach((v,i) => {
-    const x = (i/(paceData.length-1)) * canvas.width;
-    const y = 45 - ((v-min)/range) * 40;
-    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-  });
-  ctx.stroke();
-}
-
-if (window.Telegram && window.Telegram.WebApp) {
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
-}
+function backToMain(){['history','ranking'].forEach(id=>document.getElementById(id).style.display='none');document.getElementById('app').style.display='flex';}
+function haversine(a,b){const R=6371,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();}
 </script>
 </body>
 </html>
